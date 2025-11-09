@@ -1,0 +1,58 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: customer-db
+  labels:
+    app: customer-db
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: customer-db
+  template:
+    metadata:
+      labels:
+        app: customer-db
+    spec:
+      containers:
+      - name: postgres
+        image: postgres:15-alpine
+        ports:
+        - containerPort: 5432
+        env:
+        - name: POSTGRES_USER
+          value: "customer_user"
+        - name: POSTGRES_PASSWORD
+          value: "customer_pass"
+        - name: POSTGRES_DB
+          value: "customer_db"
+        volumeMounts:
+        - name: customer-db-storage
+          mountPath: /var/lib/postgresql/data
+        resources:
+          requests:
+            memory: "256Mi"
+            cpu: "250m"
+          limits:
+            memory: "512Mi"
+            cpu: "500m"
+      volumes:
+      - name: customer-db-storage
+        persistentVolumeClaim:
+          claimName: customer-db-pvc
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: customer-db
+  labels:
+    app: customer-db
+spec:
+  type: ClusterIP
+  selector:
+    app: customer-db
+  ports:
+  - port: 5432
+    targetPort: 5432
+    protocol: TCP
+    name: postgres
